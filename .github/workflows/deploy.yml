@@ -18,8 +18,19 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # actions/checkout always creates a SHA-1 repository and cannot fetch from a
+      # SHA-256 repository, so the code is fetched with plain git. Works for both formats.
       - name: Checkout
-        uses: actions/checkout@v4
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          # A SHA-256 commit id is 64 hex characters, SHA-1 is 40.
+          FORMAT=$([ ${#GITHUB_SHA} -eq 64 ] && echo sha256 || echo sha1)
+          git init -q --object-format="$FORMAT" .
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}"
+          git fetch -q --depth=1 origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+          git log --oneline -1
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
