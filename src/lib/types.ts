@@ -57,13 +57,21 @@ export interface Category {
 
 export type ProductTag = "hit" | "new" | "spicy" | "veg";
 
+export interface ProductVariant {
+  /** Size, e.g. "0,5 л". Empty when only the price differs. */
+  label: string;
+  price: number;
+}
+
 export interface Product {
   id: string;
   categoryId: string;
   name: Localized;
   description: Localized;
   composition: Localized;
+  /** Base price; the lowest one when there are variants. */
   price: number;
+  variants?: ProductVariant[];
   weight: string;
   image: string | null;
   tags: ProductTag[];

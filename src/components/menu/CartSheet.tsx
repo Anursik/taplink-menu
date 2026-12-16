@@ -29,6 +29,7 @@ export function CartSheet({
   onClear,
   onCheckout,
   order,
+  whatsappUrl,
 }: {
   open: boolean;
   onClose: () => void;
@@ -43,11 +44,12 @@ export function CartSheet({
   onCheckout?: (input: CheckoutInput) => Order;
   /** Order to show in the confirmation view (live status). */
   order: Order | null;
+  whatsappUrl?: (order: Order) => string;
 }) {
   return (
     <MenuSheet open={open} onClose={onClose} contained={contained} label={t("cart", lang)} closeLabel={t("close", lang)}>
       {order ? (
-        <Confirmation order={order} lang={lang} onClose={onClose} />
+        <Confirmation order={order} lang={lang} onClose={onClose} whatsappHref={whatsappUrl?.(order)} />
       ) : (
         <CartBody
           lang={lang}
@@ -57,6 +59,7 @@ export function CartSheet({
           onSetQty={onSetQty}
           onClear={onClear}
           onCheckout={onCheckout}
+          viaWhatsapp={!!whatsappUrl}
         />
       )}
     </MenuSheet>
@@ -71,6 +74,7 @@ function CartBody({
   onSetQty,
   onClear,
   onCheckout,
+  viaWhatsapp,
 }: {
   lang: Lang;
   items: CartItem[];
@@ -79,6 +83,7 @@ function CartBody({
   onSetQty: (productId: string, qty: number) => void;
   onClear: () => void;
   onCheckout?: (input: CheckoutInput) => Order;
+  viaWhatsapp: boolean;
 }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -213,16 +218,16 @@ function CartBody({
             disabled={!onCheckout || count === 0}
             className="mt-4 h-13 w-full rounded-full bg-[var(--m-accent)] py-3.5 text-[15px] font-semibold text-[var(--m-accent-text)] transition hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
           >
-            {onCheckout ? t("checkout", lang) : t("previewMode", lang)}
+            {onCheckout ? t(viaWhatsapp ? "sendWhatsapp" : "checkout", lang) : t("previewMode", lang)}
           </button>
-          <p className="mt-3 text-center text-xs leading-relaxed text-[var(--m-muted)]">{t("demoNote", lang)}</p>
+          <p className="mt-3 text-center text-xs leading-relaxed text-[var(--m-muted)]">{t(viaWhatsapp ? "whatsappNote" : "demoNote", lang)}</p>
         </form>
       )}
     </div>
   );
 }
 
-function Confirmation({ order, lang, onClose }: { order: Order; lang: Lang; onClose: () => void }) {
+function Confirmation({ order, lang, onClose, whatsappHref }: { order: Order; lang: Lang; onClose: () => void; whatsappHref?: string }) {
   const cancelled = order.status === "cancelled";
   const stepIndex = ORDER_FLOW.indexOf(order.status);
   return (
@@ -230,10 +235,11 @@ function Confirmation({ order, lang, onClose }: { order: Order; lang: Lang; onCl
       <div className="mx-auto mt-4 grid size-16 animate-scale-in place-items-center rounded-full bg-[var(--m-accent)] text-[var(--m-accent-text)]">
         <Check className="size-8" strokeWidth={2.5} />
       </div>
-      <h2 className="mt-4 font-[family-name:var(--m-heading)] text-2xl font-semibold">{t("orderPlaced", lang)}</h2>
-      <p className="mx-auto mt-1.5 max-w-xs text-sm leading-relaxed text-[var(--m-muted)]">{t("thanks", lang)}</p>
+      <h2 className="mt-4 font-[family-name:var(--m-heading)] text-2xl font-semibold">{t(whatsappHref ? "whatsappReady" : "orderPlaced", lang)}</h2>
+      <p className="mx-auto mt-1.5 max-w-xs text-sm leading-relaxed text-[var(--m-muted)]">{t(whatsappHref ? "whatsappNote" : "thanks", lang)}</p>
 
       <div className="mt-5 rounded-[var(--m-radius)] bg-[var(--m-bg)] p-4 text-left ring-1 ring-[var(--m-border)]">
+        {!whatsappHref && (<>
         <div className="flex items-center justify-between">
           <span className="text-sm text-[var(--m-muted)]">{t("orderNumber", lang)}</span>
           <span className="text-lg font-bold tracking-tight">{order.number}</span>
@@ -251,7 +257,8 @@ function Confirmation({ order, lang, onClose }: { order: Order; lang: Lang; onCl
             ))}
           </div>
         )}
-        <ul className="mt-4 space-y-1.5 border-t border-[var(--m-border)] pt-3 text-sm">
+        </>)}
+        <ul className={cn("space-y-1.5 text-sm", !whatsappHref && "mt-4 border-t border-[var(--m-border)] pt-3")}>
           {order.items.map((i) => (
             <li key={i.productId} className="flex justify-between gap-3">
               <span className="truncate">
@@ -266,9 +273,19 @@ function Confirmation({ order, lang, onClose }: { order: Order; lang: Lang; onCl
           </li>
         </ul>
       </div>
+      {whatsappHref && (
+        <a
+          href={whatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-5 grid h-12 w-full place-items-center rounded-full bg-[var(--m-accent)] font-semibold text-[var(--m-accent-text)] transition hover:brightness-110 active:scale-[0.99]"
+        >
+          {t("whatsappOpen", lang)}
+        </a>
+      )}
       <button
         onClick={onClose}
-        className="mt-5 h-12 w-full rounded-full bg-[var(--m-text)] font-semibold text-[var(--m-bg)] transition hover:opacity-90 active:scale-[0.99]"
+        className="mt-3 h-12 w-full rounded-full bg-[var(--m-text)] font-semibold text-[var(--m-bg)] transition hover:opacity-90 active:scale-[0.99]"
       >
         {t("backToMenu", lang)}
       </button>

@@ -4,7 +4,8 @@ import { Minus, Plus } from "lucide-react";
 import { useState } from "react";
 import { t } from "@/lib/i18n";
 import type { Lang, Product } from "@/lib/types";
-import { formatPrice, tr } from "@/lib/utils";
+import { cn, formatPrice, tr } from "@/lib/utils";
+import { variantId } from "@/lib/variants";
 import { TagPill } from "./DishCard";
 import { MenuImage } from "./MenuImage";
 import { MenuSheet } from "./MenuSheet";
@@ -26,14 +27,16 @@ export function DishSheet({
 }) {
   return (
     <MenuSheet open={!!product} onClose={onClose} contained={contained} label={product ? tr(product.name, lang) : ""} closeLabel={t("close", lang)}>
-      {product && <DishBody key={product.id} product={product} lang={lang} showImages={showImages} onAdd={(q) => { onAdd(product.id, q); onClose(); }} />}
+      {product && <DishBody key={product.id} product={product} lang={lang} showImages={showImages} onAdd={(id, q) => { onAdd(id, q); onClose(); }} />}
     </MenuSheet>
   );
 }
 
-function DishBody({ product, lang, showImages, onAdd }: { product: Product; lang: Lang; showImages: boolean; onAdd: (q: number) => void }) {
+function DishBody({ product, lang, showImages, onAdd }: { product: Product; lang: Lang; showImages: boolean; onAdd: (id: string, q: number) => void }) {
   const [qty, setQty] = useState(1);
+  const [variant, setVariant] = useState(0);
   const name = tr(product.name, lang);
+  const price = product.variants?.[variant]?.price ?? product.price;
   return (
     <div>
       {showImages && product.image ? (
@@ -60,7 +63,29 @@ function DishBody({ product, lang, showImages, onAdd }: { product: Product; lang
             <p className="mt-1 text-sm leading-relaxed">{tr(product.composition, lang)}</p>
           </div>
         )}
-        <div className="mt-5 text-3xl font-bold tracking-tight">{formatPrice(product.price)}</div>
+        {product.variants && (
+          <div className="mt-4" role="radiogroup" aria-label={t("chooseOption", lang)}>
+            <div className="text-sm text-[var(--m-muted)]">{t("chooseOption", lang)}</div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {product.variants.map((v, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  role="radio"
+                  aria-checked={i === variant}
+                  onClick={() => setVariant(i)}
+                  className={cn(
+                    "min-h-11 rounded-full px-4 text-sm font-semibold transition",
+                    i === variant ? "bg-[var(--m-text)] text-[var(--m-bg)]" : "bg-[var(--m-bg)] text-[var(--m-text)] ring-1 ring-[var(--m-border)]",
+                  )}
+                >
+                  {v.label || formatPrice(v.price)}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="mt-5 text-3xl font-bold tracking-tight">{formatPrice(price)}</div>
         {product.isAvailable ? (
           <div className="mt-4 flex items-center gap-3">
             <div className="flex h-12 items-center rounded-full ring-1 ring-[var(--m-border)]">
@@ -73,11 +98,11 @@ function DishBody({ product, lang, showImages, onAdd }: { product: Product; lang
               </button>
             </div>
             <button
-              onClick={() => onAdd(qty)}
+              onClick={() => onAdd(product.variants ? variantId(product.id, variant) : product.id, qty)}
               className="flex h-12 flex-1 items-center justify-between gap-2 rounded-full bg-[var(--m-accent)] px-5 text-[15px] font-semibold text-[var(--m-accent-text)] transition hover:brightness-110 active:scale-[0.98]"
             >
               <span className="truncate">{t("add", lang)}</span>
-              <span className="whitespace-nowrap tabular-nums">{formatPrice(product.price * qty)}</span>
+              <span className="whitespace-nowrap tabular-nums">{formatPrice(price * qty)}</span>
             </button>
           </div>
         ) : (

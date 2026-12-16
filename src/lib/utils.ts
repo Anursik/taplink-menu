@@ -17,6 +17,13 @@ export function formatPrice(value: number): string {
   return `${priceFormatter.format(Math.round(value))} ₸`;
 }
 
+/** Card price: "от 1 290 ₸" when a dish has several prices. */
+export function formatProductPrice(p: { price: number; variants?: unknown[] }, lang: Lang): string {
+  const price = formatPrice(p.price);
+  if (!p.variants?.length) return price;
+  return lang === "kz" ? `${price}-ден бастап` : lang === "en" ? `from ${price}` : `от ${price}`;
+}
+
 export function tr(text: Localized | undefined, lang: Lang): string {
   if (!text) return "";
   return (text[lang] && text[lang]!.trim()) || text.ru;

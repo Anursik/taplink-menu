@@ -6,6 +6,7 @@ import { LANGS, ORDER_STATUS_LABELS, t } from "@/lib/i18n";
 import { designToCssVars } from "@/lib/themes";
 import type { CartItem, Category, Lang, Order, Product, Restaurant } from "@/lib/types";
 import { asset, cn, formatPrice, tr } from "@/lib/utils";
+import { withVariants } from "@/lib/variants";
 import { CartSheet, type CheckoutInput } from "./CartSheet";
 import { DishCard } from "./DishCard";
 import { DishSheet } from "./DishSheet";
@@ -27,13 +28,17 @@ export interface MenuViewProps {
   cart: CartApi;
   lang: Lang;
   onLangChange: (lang: Lang) => void;
+  /** Languages offered in the switcher (all by default). */
+  langs?: Lang[];
   onCheckout?: (input: CheckoutInput) => Order;
   onProductOpen?: (productId: string) => void;
   /** Visitor's latest order with live status (live mode). */
   activeOrder?: Order | null;
+  /** When set, orders are handed over as a WhatsApp message instead of the dashboard. */
+  whatsappUrl?: (order: Order) => string;
 }
 
-export function MenuView({ restaurant, categories, products, mode, cart, lang, onLangChange, onCheckout, onProductOpen, activeOrder }: MenuViewProps) {
+export function MenuView({ restaurant, categories, products, mode, cart, lang, onLangChange, onCheckout, onProductOpen, activeOrder, langs, whatsappUrl }: MenuViewProps) {
   const contained = mode === "preview";
   const design = restaurant.design;
   const [activeCat, setActiveCat] = useState<string>("all");
@@ -69,9 +74,10 @@ export function MenuView({ restaurant, categories, products, mode, cart, lang, o
       .filter((s) => s.items.length > 0);
   }, [visibleCategories, products, activeCat, query, lang]);
 
+  const cartProducts = useMemo(() => withVariants(products), [products]);
   const qtyOf = (id: string) => cart.items.find((i) => i.productId === id)?.quantity ?? 0;
   const cartLines = cart.items
-    .map((i) => ({ i, p: products.find((p) => p.id === i.productId) }))
+    .map((i) => ({ i, p: cartProducts.find((p) => p.id === i.productId) }))
     .filter((x) => x.p && x.p.isVisible && x.p.isAvailable);
   const cartCount = cartLines.reduce((s, x) => s + x.i.quantity, 0);
   const cartTotal = cartLines.reduce((s, x) => s + x.i.quantity * (x.p?.price ?? 0), 0);
@@ -103,7 +109,7 @@ export function MenuView({ restaurant, categories, products, mode, cart, lang, o
   };
 
   const confirmedOrder = confirmedId && activeOrder && activeOrder.id === confirmedId ? activeOrder : null;
-  const showOrderPill = mode === "live" && activeOrder && !["completed", "cancelled"].includes(activeOrder.status);
+  const showOrderPill = mode === "live" && !whatsappUrl && activeOrder && !["completed", "cancelled"].includes(activeOrder.status);
 
   const content = (
     <>
@@ -117,7 +123,7 @@ export function MenuView({ restaurant, categories, products, mode, cart, lang, o
           )}
           <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-[var(--m-bg)]" />
           <div className={cn("absolute right-3 flex rounded-full bg-black/40 p-1 backdrop-blur-md", contained ? "top-11" : "top-3")}>
-            {LANGS.map((l) => (
+            {LANGS.filter((l) => !langs || langs.includes(l.id)).map((l) => (
               <button
                 key={l.id}
                 onClick={() => onLangChange(l.id)}
@@ -139,10 +145,12 @@ export function MenuView({ restaurant, categories, products, mode, cart, lang, o
           </h1>
           <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-[var(--m-muted)]">{tr(restaurant.description, lang)}</p>
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] text-[var(--m-muted)]">
-            <span className="inline-flex items-center gap-1.5">
-              <Clock className="size-3.5 text-[var(--m-accent)]" />
-              {tr(restaurant.workingHours, lang)}
-            </span>
+            {tr(restaurant.workingHours, lang) && (
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="size-3.5 text-[var(--m-accent)]" />
+                {tr(restaurant.workingHours, lang)}
+              </span>
+            )}
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="size-3.5 text-[var(--m-accent)]" />
               {tr(restaurant.address, lang)}
@@ -237,7 +245,7 @@ export function MenuView({ restaurant, categories, products, mode, cart, lang, o
                     quantity={qtyOf(p.id)}
                     eager={si === 0 && i < 4}
                     onOpen={() => openDish(p.id)}
-                    onAdd={() => cart.add(p.id, 1)}
+                    onAdd={() => (p.variants ? openDish(p.id) : cart.add(p.id, 1))}
                     onDecrease={() => cart.setQty(p.id, qtyOf(p.id) - 1)}
                   />
                 ))}
@@ -313,7 +321,8 @@ export function MenuView({ restaurant, categories, products, mode, cart, lang, o
         contained={contained}
         lang={lang}
         items={cart.items}
-        products={products}
+        products={cartProducts}
+        whatsappUrl={whatsappUrl}
         showImages={design.showImages}
         onSetQty={cart.setQty}
         onClear={cart.clear}

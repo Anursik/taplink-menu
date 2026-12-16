@@ -4,7 +4,7 @@ import { Minus, Plus } from "lucide-react";
 import { TAG_LABELS, t } from "@/lib/i18n";
 import { imageAspect } from "@/lib/themes";
 import type { DesignSettings, Lang, Product, ProductTag } from "@/lib/types";
-import { cn, formatPrice, tr } from "@/lib/utils";
+import { cn, formatProductPrice, tr } from "@/lib/utils";
 import { MenuImage } from "./MenuImage";
 
 interface DishCardProps {
@@ -95,7 +95,7 @@ export function DishCard({ product, design, lang, quantity, onOpen, onAdd, onDec
           <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-[var(--m-muted)]">{desc}</p>
           <div className="mt-auto flex items-center justify-between gap-2 pt-2">
             <div>
-              <span className="whitespace-nowrap text-[15px] font-bold">{formatPrice(product.price)}</span>
+              <span className="whitespace-nowrap text-[15px] font-bold">{formatProductPrice(product, lang)}</span>
               {product.weight && <span className="ml-1.5 text-xs text-[var(--m-muted)]">{product.weight}</span>}
             </div>
             {!showImage && control}
@@ -129,7 +129,7 @@ export function DishCard({ product, design, lang, quantity, onOpen, onAdd, onDec
         <div className="p-4">
           <div className="flex items-start justify-between gap-3">
             <h3 className="font-[family-name:var(--m-heading)] text-lg font-semibold leading-tight">{name}</h3>
-            <span className="shrink-0 text-lg font-bold">{formatPrice(product.price)}</span>
+            <span className="shrink-0 text-lg font-bold">{formatProductPrice(product, lang)}</span>
           </div>
           <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-[var(--m-muted)]">{desc}</p>
           <div className="mt-3 flex items-center justify-between">
@@ -161,7 +161,7 @@ export function DishCard({ product, design, lang, quantity, onOpen, onAdd, onDec
         {!showImage && <p className="mt-1 line-clamp-2 text-xs text-[var(--m-muted)]">{desc}</p>}
         <span className="mt-0.5 text-xs text-[var(--m-muted)]">{product.weight}</span>
         <div className="mt-auto flex flex-wrap items-center justify-between gap-x-1 gap-y-1.5 pt-2.5">
-          <span className="whitespace-nowrap text-[15px] font-bold tracking-tight">{formatPrice(product.price)}</span>
+          <span className="whitespace-nowrap text-[15px] font-bold tracking-tight">{formatProductPrice(product, lang)}</span>
           {control}
         </div>
       </div>
